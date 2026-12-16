@@ -1,0 +1,4 @@
+{"session": "session-1", "virtual_time": "2026-05-11T09:00:00-07:00", "wall_time": "2026-12-16T14:30:53.565Z", "agent_turn": 1, "attempt": 1, "wall_seconds": 0.012, "tool_calls": 1, "usage": null}
+{"session": "session-1", "virtual_time": "2026-05-11T09:00:00-07:00", "wall_time": "2026-12-16T14:30:53.566Z", "agent_turn": 2, "attempt": 1, "wall_seconds": 0.0, "tool_calls": 0, "usage": null}
+{"session": "session-2", "virtual_time": "2026-05-12T14:00:00-07:00", "wall_time": "2026-12-16T14:30:53.824Z", "agent_turn": 1, "attempt": 1, "wall_seconds": 0.064, "tool_calls": 3, "usage": null}
+{"session": "session-2", "virtual_time": "2026-05-12T14:00:00-07:00", "wall_time": "2026-12-16T14:30:53.825Z", "agent_turn": 2, "attempt": 1, "wall_seconds": 0.0, "tool_calls": 0, "usage": null}

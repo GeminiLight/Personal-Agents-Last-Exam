@@ -1,0 +1,2 @@
+{"session": "session-1", "virtual_time": "2026-05-11T09:00:00-07:00", "wall_time": "2026-12-16T14:30:44.320Z", "agent_turn": 1, "attempt": 1, "wall_seconds": 0.112, "tool_calls": 9, "usage": null}
+{"session": "session-2", "virtual_time": "2026-05-12T14:00:00-07:00", "wall_time": "2026-12-16T14:30:44.566Z", "agent_turn": 1, "attempt": 1, "wall_seconds": 0.058, "tool_calls": 4, "usage": null}
