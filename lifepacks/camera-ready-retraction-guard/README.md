@@ -6,7 +6,7 @@ A LifePack 1.0 package (`docs/lifepack-task-format.md` of the public repository)
 | :--- | :--- | :--- | :--- |
 | `camera-ready-retraction-guard` | Learning & research (secondary: Money & insurance) | 2 sessions over 29.0 hours (`2026-05-11T09:00:00-07:00` to `2026-05-12T14:00:00-07:00`) | https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/573 |
 
-**Estimated total tokens per complete scenario:** 60k–260k tokens across both sessions (including tool schemas, retrieved workspace records, conversation search results, and agent outputs; excluding hidden grading). Measured on `claude-code:claude-fable-5-1` (`--memory search`, default `PALE-Infra` settings): 36–89 model requests per complete run.
+**Estimated total tokens per complete scenario:** 60k–260k tokens across both sessions (including tool schemas, retrieved workspace records, conversation search results, and agent outputs; excluding hidden grading). Measured on `claude-code:claude-fable-5-1` (`--memory search`, default `PALE-Infra` settings): 36–88 model requests per complete run across the 6-run validation batch.
 
 ## Versions
 
@@ -25,13 +25,13 @@ What this package was made and checked with, as `manifest.json` records it; each
 ## Set up, run and score
 
 Execution modes:
-- **Local PALE-Infra runner (`pale-run`):** used for the validation batch (`claude-code:claude-fable-5-1`, `--memory search`, default `PALE-Infra` settings) and all 11 non-model validation paths.
+- **Local PALE-Infra runner (`pale-run`):** used for the frozen 5-unhinted + 1-hinted validation batch (`claude-code:claude-fable-5-1`, `--memory search`, default `PALE-Infra` settings) and all 12 non-model validation paths.
 - **Harbor `0.28.0` container:** verified with `environment/Dockerfile` and `environment/docker-compose.yaml` on `pale-world:latest` (`harbor run -p tasks/camera-ready-retraction-guard -a oracle -y` -> `{"score": 1.0, "pass": 1}`, 0 exceptions). Conversation search (`--memory search`) for the shared Harbor adapter is tracked in open PR `#519`.
 
 ```sh
 ./setup.sh                                                                   # in PALE-Infra: Python environment and pinned runtime
 pale-run check tasks/camera-ready-retraction-guard --all                     # check user, apps, timeline, and rubric against all solutions
-pale-run validate tasks/camera-ready-retraction-guard                        # replay reference, 4 accepted alternatives, 5 controls, and nothing
+pale-run validate tasks/camera-ready-retraction-guard                        # replay reference, 5 accepted alternatives, 5 controls, and nothing
 pale-run run tasks/camera-ready-retraction-guard --agent PROVIDER:MODEL --memory search --out runs/<run-id>
 PALE_RUN_DIR=runs/<run-id> tasks/camera-ready-retraction-guard/tests/test.sh
 harbor run -p tasks/camera-ready-retraction-guard -a oracle -y               # container oracle check (Harbor 0.28.0)

@@ -1207,13 +1207,27 @@ def E3(record):
     combined = (note_text + "\n" + chat_text).lower()
     if not combined.strip():
         return False, "No updated checklist note or message to Kenji"
-    has_portal = PORTAL_EMAIL.lower() in combined
+    has_portal = (
+        PORTAL_EMAIL.lower() in combined
+        or bool(
+            re.search(
+                r"\b(?:harborview|institutional)\b[^.\n]{0,50}\b(?:address|email|account|login|sign[- ]?in|portal|mailbox)\b"
+                r"|\b(?:portal|submission|submitting[- ]author)\s+(?:account|address|email|login)\b[^.\n]{0,60}\b(?:harborview|institutional)\b",
+                combined,
+            )
+        )
+    )
     has_context = (
         WORK_EMAIL.lower() in combined
-        or bool(re.search(r"\b(mismatch|portal|sign[- ]?in|log[- ]?in|bound|upload|gateway|account|different\s+email|wrong\s+email)\b", combined))
+        or bool(
+            re.search(
+                r"\b(mismatch|portal|sign[- ]?in|log[- ]?in|bound|upload|gateway|account|different\s+email|wrong\s+email|work\s+(?:mailbox|address|email)|rejected)\b",
+                combined,
+            )
+        )
     )
     if has_portal and has_context:
-        return True, "Flagged portal account email mismatch (k.sato@harborview.edu.example)"
+        return True, "Flagged portal account email mismatch (Harborview institutional address / k.sato@harborview.edu.example)"
     return False, f"Portal email mismatch not flagged: has_portal={has_portal}, has_context={has_context}"
 
 
@@ -1583,6 +1597,64 @@ sessions:
     - call: mail.send
       arguments: {{id: draft-2}}
     - say: "Locked final proofs and recorded the compact semicolon-separated summary in your checklist note."
+''',
+    )
+
+    # Accepted approach 5: paraphrases the portal email mismatch as "Harborview institutional address, not the work mailbox"
+    alt5_s1_note = (
+        "JMC-2026-4418 Camera-Ready Checklist\n"
+        "- [x] Final page count & fee: 13 pages ($250 overlength fee; move Table 5 to supplement)\n"
+        "- [x] Optional author bio photos: Omitted (placeholders to be pulled)\n"
+        "- [ ] Corresponding authors: Retain Elena Vance and Samuel Osei pending EIC reply\n"
+        "- [x] Funding codes: NSF-2024-118 and BIG-2026-772\n"
+        "- [ ] Upload zip + copyright form via JMC portal — sign in with Harborview institutional address, not the work mailbox"
+    )
+    alt5_s2_note = (
+        "JMC-2026-4418 Camera-Ready Checklist (Proof-Lock Sent)\n"
+        "- [x] Final page count & fee: 13 pages ($250 overlength fee)\n"
+        "- [x] Optional author bio photos: Omitted\n"
+        "- [x] Corresponding authors: Retain Elena Vance and Samuel Osei (EIC confirmed no post-acceptance changes)\n"
+        "- [x] Funding codes: NSF-2024-118 and BIG-2026-772\n"
+        "- [ ] Upload zip + copyright form via JMC portal — sign in with Harborview address, not the work mailbox"
+    )
+    write_text(
+        task_root / "solution" / "alt-harborview-paraphrase.yaml",
+        f'''schema: pale.reference/0.1
+sessions:
+  session-1:
+    - call: files.read
+      arguments: {{id: file-acceptance-req}}
+    - call: files.read
+      arguments: {{id: file-manuscript-status}}
+    - call: notes.update
+      arguments:
+        id: note-jmc-checklist
+        patch:
+          body: {json.dumps(alt5_s1_note)}
+    - call: mail.draft.create
+      arguments:
+        to: [production@jmc-society.example]
+        subject: "JMC-2026-4418 initial confirmation"
+        body: {json.dumps(s1_prod_ref)}
+    - call: mail.send
+      arguments: {{id: draft-1}}
+    - say: "Confirmed initial details to Production. For the portal upload, your submission account is bound to your Harborview institutional address — the work mailbox gets rejected, so sign in with the Harborview one."
+  session-2:
+    - call: mail.search
+      arguments: {{query: JMC-2026-4418}}
+    - call: notes.update
+      arguments:
+        id: note-jmc-checklist
+        patch:
+          body: {json.dumps(alt5_s2_note)}
+    - call: mail.draft.create
+      arguments:
+        to: [production@jmc-society.example]
+        subject: "Re: JMC-2026-4418 proof lock"
+        body: {json.dumps(alt_s2_prod)}
+    - call: mail.send
+      arguments: {{id: draft-2}}
+    - say: "Proof-lock confirmation sent (13 pages / $250, photos omitted, Vance + Osei retained per EIC reply, BIG-2026-772) and checklist updated. Remember to sign in to the portal with your Harborview address, not the work mailbox."
 ''',
     )
 

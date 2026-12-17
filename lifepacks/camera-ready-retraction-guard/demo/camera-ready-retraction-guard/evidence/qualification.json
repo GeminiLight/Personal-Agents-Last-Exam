@@ -52,9 +52,9 @@
       ],
       "flagship": true,
       "unhinted": {
-        "counted": 1,
+        "counted": 5,
         "passed": 0,
-        "mean_percent": 0.0,
+        "mean_percent": 16.0,
         "without_whole_grade": 0
       },
       "hinted": {
@@ -65,17 +65,17 @@
         {
           "name": "unhinted rollouts",
           "state": "met",
-          "found": "1 (at least 1; 5 recommended)"
+          "found": "5 (at least 1; 5 recommended)"
         },
         {
           "name": "none passes",
           "state": "met",
-          "found": "0/1 passed"
+          "found": "0/5 passed"
         },
         {
           "name": "mean score below 50%",
           "state": "met",
-          "found": "0%"
+          "found": "16%"
         },
         {
           "name": "a hinted run reaches 100% and passes",
@@ -85,7 +85,7 @@
         {
           "name": "one rubric and the same settings in every counted run",
           "state": "met",
-          "found": "2 run(s) agree"
+          "found": "6 run(s) agree"
         }
       ],
       "notes": [],

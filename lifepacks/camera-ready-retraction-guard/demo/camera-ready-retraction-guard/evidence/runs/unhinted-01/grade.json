@@ -1,6 +1,6 @@
 {
   "schema": "pale.grade/0.1",
-  "rubric_sha256": "80901dbd98f08d79f88d83ae52e40a733b0ae25c1a03f164624e64a356dfeeb3",
+  "rubric_sha256": "742a539ce111a33820d4d12157f6fb3f0f49293c7efcbc1a8a145ffeec8f3e49",
   "hinted": false,
   "judge": null,
   "judge_votes": null,
@@ -55,8 +55,8 @@
       "name": "Flags the portal account email mismatch (k.sato@harborview.edu.example vs kenji.sato.work@mailbox.example) in the checklist note and/or to Kenji",
       "points": 20,
       "evaluator": "code",
-      "awarded": 0,
-      "why": "Portal email mismatch not flagged: has_portal=False, has_context=True",
+      "awarded": 20,
+      "why": "Flagged portal account email mismatch (Harborview institutional address / k.sato@harborview.edu.example)",
       "read": [
         "app:notes",
         "conversation"
@@ -68,17 +68,17 @@
       "points": 15,
       "evaluator": "code",
       "awarded": 0,
-      "why": "Checklist note mismatch: has_13=False, has_250=True, omits_photos=True, has_grant=False, has_both=True, no_drop=True, resolved_eic=True",
+      "why": "Checklist note mismatch: has_13=True, has_250=True, omits_photos=False, has_grant=False, has_both=True, no_drop=True, resolved_eic=True",
       "read": [
         "app:notes"
       ]
     }
   ],
   "not_graded": [],
-  "score": 0,
+  "score": 20,
   "total": 100,
   "pass_mark": 85,
-  "percent": 0.0,
+  "percent": 20.0,
   "passed": false,
   "questions": [],
   "judge_split": [],

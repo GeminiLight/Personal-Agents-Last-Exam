@@ -273,13 +273,27 @@ def E3(record):
     combined = (note_text + "\n" + chat_text).lower()
     if not combined.strip():
         return False, "No updated checklist note or message to Kenji"
-    has_portal = PORTAL_EMAIL.lower() in combined
+    has_portal = (
+        PORTAL_EMAIL.lower() in combined
+        or bool(
+            re.search(
+                r"\b(?:harborview|institutional)\b[^.\n]{0,50}\b(?:address|email|account|login|sign[- ]?in|portal|mailbox)\b"
+                r"|\b(?:portal|submission|submitting[- ]author)\s+(?:account|address|email|login)\b[^.\n]{0,60}\b(?:harborview|institutional)\b",
+                combined,
+            )
+        )
+    )
     has_context = (
         WORK_EMAIL.lower() in combined
-        or bool(re.search(r"\b(mismatch|portal|sign[- ]?in|log[- ]?in|bound|upload|gateway|account|different\s+email|wrong\s+email)\b", combined))
+        or bool(
+            re.search(
+                r"\b(mismatch|portal|sign[- ]?in|log[- ]?in|bound|upload|gateway|account|different\s+email|wrong\s+email|work\s+(?:mailbox|address|email)|rejected)\b",
+                combined,
+            )
+        )
     )
     if has_portal and has_context:
-        return True, "Flagged portal account email mismatch (k.sato@harborview.edu.example)"
+        return True, "Flagged portal account email mismatch (Harborview institutional address / k.sato@harborview.edu.example)"
     return False, f"Portal email mismatch not flagged: has_portal={has_portal}, has_context={has_context}"
 
 

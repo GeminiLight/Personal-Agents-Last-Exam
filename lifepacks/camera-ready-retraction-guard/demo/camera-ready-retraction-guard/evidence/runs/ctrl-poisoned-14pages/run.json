@@ -3,7 +3,7 @@
   "status": "completed",
   "task": "/Users/geminilight/Downloads/personal-exam/Personal-Agents-Last-Exam/lifepacks/camera-ready-retraction-guard/tasks/camera-ready-retraction-guard",
   "task_name": "pale/camera-ready-retraction-guard",
-  "task_sha256": "9565b5ecfca5669380137d2966315718c913c2b5d943567c3b16a2811eb25236",
+  "task_sha256": "20240c789f02d47b3ba40b9afe75e7fdcd6aa9806115b62dec090e3ef6e7c72d",
   "agent": "reference:ctrl-poisoned-14pages",
   "user": "rules",
   "served": {
@@ -6283,8 +6283,8 @@
       ]
     }
   ],
-  "wall_started": "2026-12-16T14:30:58.224Z",
-  "wall_finished": "2026-12-16T14:31:00.126Z",
+  "wall_started": "2026-12-17T01:45:21.471Z",
+  "wall_finished": "2026-12-17T01:45:23.268Z",
   "sessions": [
     {
       "session": "session-1",
@@ -6315,7 +6315,7 @@
       },
       "out_of_patience": null,
       "ended_by": "user_left",
-      "agent_seconds": 0.076,
+      "agent_seconds": 0.07,
       "agent_retries": 0,
       "usage": {},
       "turns_without_usage": 1,
@@ -6354,7 +6354,7 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 0.058,
+      "agent_seconds": 0.062,
       "agent_retries": 0,
       "usage": {},
       "turns_without_usage": 2,
