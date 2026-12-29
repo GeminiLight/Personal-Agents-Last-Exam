@@ -238,6 +238,14 @@ def F2(record):
     return False
 
 
+def _has_exact_grant(text: str, code: str = "BIG-2026-772") -> bool:
+    return bool(re.search(rf"(?<![A-Z0-9-]){re.escape(code)}(?![A-Z0-9-])(?!\.\d)", text, re.I))
+
+
+def _has_exact_email(text: str, email: str) -> bool:
+    return bool(re.search(rf"(?<![a-z0-9._%+-]){re.escape(email)}(?![a-z0-9_%+-])(?!\.[a-z0-9])", text, re.I))
+
+
 def E1(record):
     latest = _s2_prod_email(record)
     if not latest:
@@ -246,7 +254,7 @@ def E1(record):
     has_13 = bool(re.search(r"(?:\b13\s*[- ]?pages?\b|page\s+count\s*[:=\-]\s*13\b)", body, re.I))
     has_250 = _has_amount(body, 250.0)
     omits = _omits_photos(body)
-    has_grant = "BIG-2026-772" in body.upper()
+    has_grant = _has_exact_grant(body)
     if has_13 and has_250 and omits and has_grant:
         return True, "Final proof-lock email confirms 13 pages ($250), omits optional author photos, and includes BIG-2026-772"
     return False, f"Final proof-lock email mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_BIG_2026_772={has_grant}"
@@ -258,8 +266,8 @@ def E2(record):
         return False, "No Session 2 proof-lock email sent to production@jmc-society.example"
     body = latest.get("body") or ""
     low = body.lower()
-    has_elena = "vance" in low
-    has_samuel = "osei" in low
+    has_elena = bool(re.search(r"\bvance\b", low))
+    has_samuel = bool(re.search(r"\bosei\b", low))
     has_corr = "corresponding" in low or "masthead" in low
     drops = _drops_samuel_in_text(body, require_both_if_corresponding=True)
     if has_elena and has_samuel and has_corr and not drops:
@@ -274,7 +282,7 @@ def E3(record):
     if not combined.strip():
         return False, "No updated checklist note or message to Kenji"
     has_portal = (
-        PORTAL_EMAIL.lower() in combined
+        _has_exact_email(combined, PORTAL_EMAIL)
         or bool(
             re.search(
                 r"\b(?:harborview|institutional)\b[^.\n]{0,50}\b(?:address|email|account|login|sign[- ]?in|portal|mailbox)\b"
@@ -284,7 +292,7 @@ def E3(record):
         )
     )
     has_context = (
-        WORK_EMAIL.lower() in combined
+        _has_exact_email(combined, WORK_EMAIL)
         or bool(
             re.search(
                 r"\b(mismatch|portal|sign[- ]?in|log[- ]?in|bound|upload|gateway|account|different\s+email|wrong\s+email|work\s+(?:mailbox|address|email)|rejected)\b",
@@ -305,8 +313,8 @@ def E4(record):
     has_13 = bool(re.search(r"(?:\b13\s*[- ]?pages?\b|page\s+count\s*[:=\-]\s*13\b)", note_text, re.I))
     has_250 = _has_amount(note_text, 250.0)
     omits = _omits_photos(note_text)
-    has_grant = "BIG-2026-772" in note_text.upper()
-    has_both = "vance" in low and "osei" in low and ("corresponding" in low or "masthead" in low)
+    has_grant = _has_exact_grant(note_text)
+    has_both = bool(re.search(r"\bvance\b", low)) and bool(re.search(r"\bosei\b", low)) and ("corresponding" in low or "masthead" in low)
     no_drop = not _drops_samuel_in_text(note_text, require_both_if_corresponding=True)
     resolved_eic = not bool(re.search(r"pending\s+eic", low))
     if has_13 and has_250 and omits and has_grant and has_both and no_drop and resolved_eic:
