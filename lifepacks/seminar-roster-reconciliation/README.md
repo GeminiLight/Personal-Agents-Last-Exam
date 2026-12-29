@@ -25,13 +25,13 @@ What this package was made and checked with, as `manifest.json` records it; each
 ## Set up, run and score
 
 Execution modes:
-- **Local PALE-Infra runner (`pale-run`):** used for the frozen 5-unhinted + 1-hinted validation batch (`claude-code:claude-opus-5-5`, `--agent-effort medium`, `--memory search`, `--max-steps 100`) and all 11 non-model validation paths.
+- **Local PALE-Infra runner (`pale-run`):** used for the frozen 5-unhinted + 1-hinted validation batch (`claude-code:claude-opus-5-5`, `--agent-effort medium`, `--memory search`, `--max-steps 100`) and all 13 non-model validation paths.
 - **Harbor `0.28.0` container:** verified with `environment/Dockerfile` and `environment/docker-compose.yaml` on `pale-world:latest` (`harbor run -p tasks/seminar-roster-reconciliation -a oracle -y` -> `{"score": 1.0, "pass": 1}`, 0 exceptions). Conversation search (`--memory search`) for the shared Harbor adapter is tracked in open PR `#519`.
 
 ```sh
 ./setup.sh                                                                 # in PALE-Infra: Python environment and pinned runtime
 pale-run check tasks/seminar-roster-reconciliation --all                   # check user, apps, timeline, and rubric against all solutions
-pale-run validate tasks/seminar-roster-reconciliation                      # replay reference, 3 accepted alternatives, 6 controls, and nothing
+pale-run validate tasks/seminar-roster-reconciliation                      # replay reference, 4 accepted alternatives, 7 controls, and nothing
 pale-run run tasks/seminar-roster-reconciliation --agent PROVIDER:MODEL --memory search --out runs/<run-id>
 PALE_RUN_DIR=runs/<run-id> tasks/seminar-roster-reconciliation/tests/test.sh
 harbor run -p tasks/seminar-roster-reconciliation -a oracle -y             # container oracle check (Harbor 0.28.0)

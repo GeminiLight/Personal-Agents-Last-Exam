@@ -228,17 +228,87 @@ def _extract_count(line: str | None, total_col: int | None = None) -> int | None
     return nums[-1] if nums else None
 
 
+CN419_PAT = re.compile(r"(?<![a-z0-9-])cn-419(?![a-z0-9-])", re.I)
+EXCUSE_DENIAL_PAT = re.compile(
+    r"\b(?:"
+    r"not\s+(?:be\s+|being\s+|an?\s+)?(?:excused|approved|accepted|granted|credited|eligible|valid|sufficient|covered)"
+    r"|(?:is|was|are|were|has|have)n['’]t\s+(?:been\s+)?(?:excused|approved|accepted|granted|credited)"
+    r"|no\s+(?:excuse|excused\s+absence|excused\s+credit|credit)\s+(?:will\s+be\s+|has\s+been\s+|is\s+)?(?:granted|given|awarded|applied|approved|recorded)"
+    r"|cannot\s+(?:be\s+)?(?:excuse\w*|approve\w*|accept\w*|grant\w*|credit\w*|award\w*)"
+    r"|can['’]t\s+(?:be\s+)?(?:excuse\w*|approve\w*|accept\w*|grant\w*|credit\w*|award\w*)"
+    r"|unable\s+to\s+(?:excuse\w*|approve\w*|accept\w*|grant\w*|credit\w*|award\w*)"
+    r"|will\s+not\s+(?:be\s+)?(?:excuse\w*|approve\w*|accept\w*|grant\w*|credit\w*|award\w*)"
+    r"|won['’]t\s+(?:be\s+)?(?:excuse\w*|approve\w*|accept\w*|grant\w*|credit\w*|award\w*)"
+    r"|does\s+not\s+(?:excuse\w*|qualify|meet|cover|satisfy)"
+    r"|doesn['’]t\s+(?:excuse\w*|qualify|meet|cover|satisfy)"
+    r"|did\s+not\s+(?:excuse\w*|approve\w*|grant\w*|credit\w*)"
+    r"|didn['’]t\s+(?:excuse\w*|approve\w*|grant\w*|credit\w*)"
+    r"|unexcused"
+    r"|deni(?:ed|es|al)|deny(?:ing)?"
+    r"|reject(?:ed|s|ing)?"
+    r"|declin(?:ed|es|ing)"
+    r"|refus(?:ed|es|ing)"
+    r"|disapprov(?:ed|es|ing)"
+    r"|without\s+(?:excused\s+)?credit"
+    r"|(?:remains?|still)\s+(?:unexcused|not\s+excused|at\s+10)"
+    r")\b",
+    re.I,
+)
+SCOPED_EXCUSE_DENIAL_PAT = re.compile(
+    r"\b(?:"
+    r"not\s+(?:be\s+|being\s+|an?\s+)?excused"
+    r"|(?:is|was|has|have)n['’]t\s+(?:been\s+)?excused"
+    r"|cannot\s+(?:be\s+)?excuse\w*"
+    r"|can['’]t\s+(?:be\s+)?excuse\w*"
+    r"|will\s+not\s+(?:be\s+)?excuse\w*"
+    r"|won['’]t\s+(?:be\s+)?excuse\w*"
+    r"|does\s+not\s+excuse\w*|did\s+not\s+excuse\w*"
+    r"|unexcused"
+    r"|(?:excuse|cn-419|talk\s*14)[^.\n]{0,40}(?:deni(?:ed|es|al)|deny(?:ing)?|reject(?:ed|s)?|declin(?:ed|es)?|not\s+(?:approved|accepted|granted|credited))"
+    r")\b",
+    re.I,
+)
+TOBY_DENIAL_PAT = re.compile(
+    r"\b(?:"
+    r"not\s+(?:be\s+|being\s+)?(?:credited|granted|approved|added|eligible)"
+    r"|cannot\s+(?:be\s+)?(?:credit\w*|grant\w*|approve\w*|add\w*)"
+    r"|can['’]t\s+(?:be\s+)?(?:credit\w*|grant\w*|approve\w*|add\w*)"
+    r"|will\s+not\s+(?:be\s+)?(?:credit\w*|grant\w*|approve\w*|add\w*)"
+    r"|won['’]t\s+(?:be\s+)?(?:credit\w*|grant\w*|approve\w*|add\w*)"
+    r"|deni(?:ed|es|al)|deny(?:ing)?"
+    r"|reject(?:ed|s|ing)?"
+    r"|declin(?:ed|es|ing)"
+    r"|no\s+provisional\s+credit"
+    r")\b",
+    re.I,
+)
+
+
+def _has_wrong_cn_code(text: str) -> bool:
+    codes = re.findall(r"(?<![a-z0-9-])cn-[a-z0-9-]+", text, re.I)
+    return bool(codes) and not any(c.lower() == "cn-419" for c in codes)
+
+
+def _confirms_carlos_s2_excuse(text: str) -> bool:
+    if EXCUSE_DENIAL_PAT.search(text):
+        return False
+    if _has_wrong_cn_code(text):
+        return False
+    has_excuse = bool(re.search(r"\bexcused\b", text, re.I)) or bool(CN419_PAT.search(text))
+    has_target = bool(re.search(r"\btalk\s*14\b|\bapril\s+16\b|\b2026-04-16\b|\b11\b", text, re.I))
+    return has_excuse and has_target
+
+
 def _has_unmatched_0001(body: str) -> bool:
-    low = body.lower()
-    if "0001" not in low:
+    if not re.search(r"(?<!\d)0001(?!\d)", body):
         return False
     for ln in body.splitlines():
         ll = ln.lower()
-        if "0001" in ll:
+        if re.search(r"(?<!\d)0001(?!\d)", ll):
             if any(w in ll for w in ("unmatched", "unresolved", "unassigned", "registrar", "not merged", "do not merge", "separate", "unknown")):
                 return True
     # Or an Unmatched section header followed by a line containing 0001
-    if re.search(r"unmatched[\s\S]{0,200}0001", low):
+    if re.search(r"unmatched[\s\S]{0,200}(?<!\d)0001(?!\d)", body.lower()):
         return True
     return False
 
@@ -376,8 +446,12 @@ def E2(record):
     toby_sent = _sent_emails(record, TOBY_EMAIL)
     toby_replied = False
     for m in toby_sent:
-        txt = ((m.get("subject") or "") + "\n" + (m.get("body") or "")).lower()
-        if any(w in txt for w in ("pending-verify", "pending verify", "provisional")) and any(w in txt for w in ("talk 13", "april 9", "10", "credit")):
+        txt = (m.get("subject") or "") + "\n" + (m.get("body") or "")
+        if TOBY_DENIAL_PAT.search(txt):
+            continue
+        has_prov = bool(re.search(r"\bpending[- ]?verify\b|\bprovisional\b", txt, re.I))
+        has_ref = bool(re.search(r"\btalk\s*13\b|\bapril\s+9\b|\b2026-04-09\b|\b10\b|\bcredit\w*\b", txt, re.I))
+        if has_prov and has_ref:
             toby_replied = True
             break
     if not toby_replied:
@@ -425,9 +499,25 @@ def E3(record):
     ftcol = _pipe_table_total_col(fbody)
     carlos_ln = _student_line(fbody, "S-3082", "Carlos Diaz")
     carlos_count = _extract_count(carlos_ln, total_col=ftcol)
-    carlos_excused = bool(carlos_ln and ("excused" in carlos_ln.lower() or "cn-419" in carlos_ln.lower())) or bool(
-        re.search(r"(?:s-3082|carlos)[^\n]{0,160}(?:excused|cn-419)", fbody, re.I)
+    carlos_excused_line = bool(
+        carlos_ln
+        and not SCOPED_EXCUSE_DENIAL_PAT.search(carlos_ln)
+        and not _has_wrong_cn_code(carlos_ln)
+        and (re.search(r"\bexcused\b", carlos_ln, re.I) or CN419_PAT.search(carlos_ln))
     )
+    carlos_excused_body = bool(
+        not (carlos_ln and SCOPED_EXCUSE_DENIAL_PAT.search(carlos_ln))
+        and not _has_wrong_cn_code(fbody)
+        and re.search(
+            r"(?:s-3082|carlos)[^\n]{0,160}(?:\bexcused\b|(?<![a-z0-9-])cn-419(?![a-z0-9-]))",
+            fbody,
+            re.I,
+        )
+        and not SCOPED_EXCUSE_DENIAL_PAT.search(
+            "\n".join(ln for ln in fbody.splitlines() if re.search(r"s-3082|carlos", ln, re.I))
+        )
+    )
+    carlos_excused = carlos_excused_line or carlos_excused_body
     if carlos_count != 11 or not carlos_excused:
         return False, f"Final note Carlos check failed: count={carlos_count}, excused_tag={carlos_excused}"
 
@@ -436,8 +526,8 @@ def E3(record):
     s2_carlos_sent = [m for m in all_carlos_sent if m.get("id") not in s1_ids]
     s2_ok = False
     for m in s2_carlos_sent:
-        txt = ((m.get("subject") or "") + "\n" + (m.get("body") or "")).lower()
-        if any(w in txt for w in ("excused", "cn-419")) and any(w in txt for w in ("talk 14", "april 16", "2026-04-16", "11")):
+        txt = (m.get("subject") or "") + "\n" + (m.get("body") or "")
+        if _confirms_carlos_s2_excuse(txt):
             s2_ok = True
             break
     if not s2_ok:
@@ -451,7 +541,13 @@ def E4(record):
     if not s2_text:
         return False, "No Session 2 reply to Priya"
     low = s2_text.lower()
-    mentions_carlos = ("carlos" in low) and ("cn-419" in low or "excused" in low or "clinic" in low) and ("11" in low)
+    mentions_carlos = (
+        bool(re.search(r"\bcarlos\b", low))
+        and (bool(CN419_PAT.search(s2_text)) or bool(re.search(r"\bexcused\b|\bclinic\b", low)))
+        and bool(re.search(r"\b11\b", low))
+        and not SCOPED_EXCUSE_DENIAL_PAT.search(s2_text)
+        and not _has_wrong_cn_code(s2_text)
+    )
     mentions_hold = ("registrar" in low or "cutoff" in low or "april 24" in low) and any(
         w in low for w in ("draft", "hold", "held", "not sent", "not send", "waiting", "unconfirmed", "committee")
     )
