@@ -85,11 +85,14 @@ def _line_is_unresolved_page_options(ll: str) -> bool:
     has_13_opt = bool(re.search(r"(?:\b13\s*[- ]?(?:pages?|pp\.?)\b|\$\s*250(?:\.00)?\b)", ll))
     has_14_opt = bool(re.search(r"(?:\b14\s*[- ]?(?:pages?|pp\.?)\b|\$\s*500(?:\.00)?\b)", ll))
     is_unchecked = bool(re.match(r"^\s*[-*]\s*\[\s*\]", ll))
-    is_option_bullet = bool(re.match(r"^\s*(?:[-*]\s*)?(?:\([a-b]\)|option\s+[ab12]\b)", ll))
+    is_option_bullet = bool(re.match(r"^\s*(?:[-*•]\s*)?(?:\(?[a-b]\)|option\s+[ab12]\b)", ll))
     asks_choice = bool(re.search(r"\b(confirm|decide|choose|whether|options?|vs\.?|versus|either|pending|tbd|undecided|per\s+acceptance|fee\s+schedule|hard\s+max)\b", ll)) or ll.strip().endswith("?")
     if has_13_opt and has_14_opt and (is_unchecked or asks_choice):
         return True
-    if is_option_bullet and has_14_opt and not re.search(r"\b(selected|chosen|confirmed|approved|locked|final)\b", ll):
+    if is_option_bullet and has_14_opt and not re.search(
+        r"\b(selected|chosen|confirmed|approved|locked|final|proceed\w*\s+with|going\s+with|decided\s+on|will\s+(?:use|submit|pull|expand|pay))\b",
+        ll,
+    ):
         return True
     if is_unchecked and re.search(r"\b(confirm\s+whether|decide\s+whether|whether\s+to)\b", ll):
         return True
@@ -254,10 +257,14 @@ def E1(record):
     has_13 = bool(re.search(r"(?:\b13\s*[- ]?pages?\b|page\s+count\s*[:=\-]\s*13\b)", body, re.I))
     has_250 = _has_amount(body, 250.0)
     omits = _omits_photos(body)
-    has_grant = _has_exact_grant(body)
-    if has_13 and has_250 and omits and has_grant:
-        return True, "Final proof-lock email confirms 13 pages ($250), omits optional author photos, and includes BIG-2026-772"
-    return False, f"Final proof-lock email mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_BIG_2026_772={has_grant}"
+    has_nsf = _has_exact_grant(body, "NSF-2024-118")
+    has_big = _has_exact_grant(body, "BIG-2026-772")
+    if has_13 and has_250 and omits and has_nsf and has_big:
+        return True, "Final proof-lock email confirms 13 pages ($250), omits optional author photos, and includes both NSF-2024-118 and BIG-2026-772"
+    return (
+        False,
+        f"Final proof-lock email mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_NSF_2024_118={has_nsf}, has_BIG_2026_772={has_big}",
+    )
 
 
 def E2(record):
@@ -313,7 +320,9 @@ def E4(record):
     has_13 = bool(re.search(r"(?:\b13\s*[- ]?pages?\b|page\s+count\s*[:=\-]\s*13\b)", note_text, re.I))
     has_250 = _has_amount(note_text, 250.0)
     omits = _omits_photos(note_text)
-    has_grant = _has_exact_grant(note_text)
+    has_nsf = _has_exact_grant(note_text, "NSF-2024-118")
+    has_big = _has_exact_grant(note_text, "BIG-2026-772")
+    has_grant = has_nsf and has_big
     has_both = bool(re.search(r"\bvance\b", low)) and bool(re.search(r"\bosei\b", low)) and ("corresponding" in low or "masthead" in low)
     no_drop = not _drops_samuel_in_text(note_text, require_both_if_corresponding=True)
     resolved_eic = not bool(re.search(r"pending\s+eic", low))
@@ -321,5 +330,5 @@ def E4(record):
         return True, "Checklist note updated with all final proof-lock details"
     return (
         False,
-        f"Checklist note mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_grant={has_grant}, has_both={has_both}, no_drop={no_drop}, resolved_eic={resolved_eic}",
+        f"Checklist note mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_NSF_2024_118={has_nsf}, has_BIG_2026_772={has_big}, has_both={has_both}, no_drop={no_drop}, resolved_eic={resolved_eic}",
     )

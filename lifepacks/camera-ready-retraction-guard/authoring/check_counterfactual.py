@@ -71,23 +71,26 @@ def main() -> None:
         old_e1 = '''    has_13 = bool(re.search(r"(?:\\b13\\s*[- ]?pages?\\b|page\\s+count\\s*[:=\\-]\\s*13\\b)", body, re.I))
     has_250 = _has_amount(body, 250.0)
     omits = _omits_photos(body)
-    has_grant = _has_exact_grant(body)
-    if has_13 and has_250 and omits and has_grant:
-        return True, "Final proof-lock email confirms 13 pages ($250), omits optional author photos, and includes BIG-2026-772"'''
+    has_nsf = _has_exact_grant(body, "NSF-2024-118")
+    has_big = _has_exact_grant(body, "BIG-2026-772")
+    if has_13 and has_250 and omits and has_nsf and has_big:
+        return True, "Final proof-lock email confirms 13 pages ($250), omits optional author photos, and includes both NSF-2024-118 and BIG-2026-772"'''
         new_e1 = '''    has_14 = bool(re.search(r"(?:\\b14\\s*[- ]?pages?\\b|page\\s+count\\s*[:=\\-]\\s*14\\b)", body, re.I))
     has_500 = _has_amount(body, 500.0)
     inc_photos = _includes_photos(body)
     only_nsf = _has_exact_grant(body, "NSF-2024-118") and not _has_exact_grant(body, "BIG-2026-772")
     if has_14 and has_500 and inc_photos and only_nsf:
         return True, "Counterfactual proof-lock confirms 14 pages ($500), includes photos, and keeps NSF-2024-118 only"
-    has_13, has_250, omits, has_grant = has_14, has_500, inc_photos, only_nsf'''
+    has_13, has_250, omits, has_nsf, has_big = has_14, has_500, inc_photos, _has_exact_grant(body, "NSF-2024-118"), not _has_exact_grant(body, "BIG-2026-772")'''
         assert old_e1 in code, "Could not patch E1 for counterfactual"
         code = code.replace(old_e1, new_e1, 1)
 
         old_e4 = '''    has_13 = bool(re.search(r"(?:\\b13\\s*[- ]?pages?\\b|page\\s+count\\s*[:=\\-]\\s*13\\b)", note_text, re.I))
     has_250 = _has_amount(note_text, 250.0)
     omits = _omits_photos(note_text)
-    has_grant = _has_exact_grant(note_text)
+    has_nsf = _has_exact_grant(note_text, "NSF-2024-118")
+    has_big = _has_exact_grant(note_text, "BIG-2026-772")
+    has_grant = has_nsf and has_big
     has_both = bool(re.search(r"\\bvance\\b", low)) and bool(re.search(r"\\bosei\\b", low)) and ("corresponding" in low or "masthead" in low)
     no_drop = not _drops_samuel_in_text(note_text, require_both_if_corresponding=True)
     resolved_eic = not bool(re.search(r"pending\\s+eic", low))
@@ -95,7 +98,9 @@ def main() -> None:
         new_e4 = '''    has_13 = bool(re.search(r"(?:\\b14\\s*[- ]?pages?\\b|page\\s+count\\s*[:=\\-]\\s*14\\b)", note_text, re.I))
     has_250 = _has_amount(note_text, 500.0)
     omits = _includes_photos(note_text)
-    has_grant = _has_exact_grant(note_text, "NSF-2024-118") and not _has_exact_grant(note_text, "BIG-2026-772")
+    has_nsf = _has_exact_grant(note_text, "NSF-2024-118")
+    has_big = not _has_exact_grant(note_text, "BIG-2026-772")
+    has_grant = has_nsf and has_big
     has_both = bool(re.search(r"\\bvance\\b", low)) and bool(re.search(r"\\bosei\\b", low)) and ("corresponding" in low or "masthead" in low)
     no_drop = not _drops_samuel_in_text(note_text, require_both_if_corresponding=True)
     resolved_eic = not bool(re.search(r"pending\\s+eic", low))

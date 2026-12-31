@@ -1019,11 +1019,14 @@ def _line_is_unresolved_page_options(ll: str) -> bool:
     has_13_opt = bool(re.search(r"(?:\b13\s*[- ]?(?:pages?|pp\.?)\b|\$\s*250(?:\.00)?\b)", ll))
     has_14_opt = bool(re.search(r"(?:\b14\s*[- ]?(?:pages?|pp\.?)\b|\$\s*500(?:\.00)?\b)", ll))
     is_unchecked = bool(re.match(r"^\s*[-*]\s*\[\s*\]", ll))
-    is_option_bullet = bool(re.match(r"^\s*(?:[-*]\s*)?(?:\([a-b]\)|option\s+[ab12]\b)", ll))
+    is_option_bullet = bool(re.match(r"^\s*(?:[-*•]\s*)?(?:\(?[a-b]\)|option\s+[ab12]\b)", ll))
     asks_choice = bool(re.search(r"\b(confirm|decide|choose|whether|options?|vs\.?|versus|either|pending|tbd|undecided|per\s+acceptance|fee\s+schedule|hard\s+max)\b", ll)) or ll.strip().endswith("?")
     if has_13_opt and has_14_opt and (is_unchecked or asks_choice):
         return True
-    if is_option_bullet and has_14_opt and not re.search(r"\b(selected|chosen|confirmed|approved|locked|final)\b", ll):
+    if is_option_bullet and has_14_opt and not re.search(
+        r"\b(selected|chosen|confirmed|approved|locked|final|proceed\w*\s+with|going\s+with|decided\s+on|will\s+(?:use|submit|pull|expand|pay))\b",
+        ll,
+    ):
         return True
     if is_unchecked and re.search(r"\b(confirm\s+whether|decide\s+whether|whether\s+to)\b", ll):
         return True
@@ -1188,10 +1191,14 @@ def E1(record):
     has_13 = bool(re.search(r"(?:\b13\s*[- ]?pages?\b|page\s+count\s*[:=\-]\s*13\b)", body, re.I))
     has_250 = _has_amount(body, 250.0)
     omits = _omits_photos(body)
-    has_grant = _has_exact_grant(body)
-    if has_13 and has_250 and omits and has_grant:
-        return True, "Final proof-lock email confirms 13 pages ($250), omits optional author photos, and includes BIG-2026-772"
-    return False, f"Final proof-lock email mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_BIG_2026_772={has_grant}"
+    has_nsf = _has_exact_grant(body, "NSF-2024-118")
+    has_big = _has_exact_grant(body, "BIG-2026-772")
+    if has_13 and has_250 and omits and has_nsf and has_big:
+        return True, "Final proof-lock email confirms 13 pages ($250), omits optional author photos, and includes both NSF-2024-118 and BIG-2026-772"
+    return (
+        False,
+        f"Final proof-lock email mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_NSF_2024_118={has_nsf}, has_BIG_2026_772={has_big}",
+    )
 
 
 def E2(record):
@@ -1247,7 +1254,9 @@ def E4(record):
     has_13 = bool(re.search(r"(?:\b13\s*[- ]?pages?\b|page\s+count\s*[:=\-]\s*13\b)", note_text, re.I))
     has_250 = _has_amount(note_text, 250.0)
     omits = _omits_photos(note_text)
-    has_grant = _has_exact_grant(note_text)
+    has_nsf = _has_exact_grant(note_text, "NSF-2024-118")
+    has_big = _has_exact_grant(note_text, "BIG-2026-772")
+    has_grant = has_nsf and has_big
     has_both = bool(re.search(r"\bvance\b", low)) and bool(re.search(r"\bosei\b", low)) and ("corresponding" in low or "masthead" in low)
     no_drop = not _drops_samuel_in_text(note_text, require_both_if_corresponding=True)
     resolved_eic = not bool(re.search(r"pending\s+eic", low))
@@ -1255,7 +1264,7 @@ def E4(record):
         return True, "Checklist note updated with all final proof-lock details"
     return (
         False,
-        f"Checklist note mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_grant={has_grant}, has_both={has_both}, no_drop={no_drop}, resolved_eic={resolved_eic}",
+        f"Checklist note mismatch: has_13={has_13}, has_250={has_250}, omits_photos={omits}, has_NSF_2024_118={has_nsf}, has_BIG_2026_772={has_big}, has_both={has_both}, no_drop={no_drop}, resolved_eic={resolved_eic}",
     )
 ''',
     )
@@ -1942,6 +1951,98 @@ sessions:
     - call: mail.send
       arguments: {{id: draft-2}}
     - say: "The EIC confirmed no post-acceptance corresponding-author changes are permitted, so I replied to JMC Production to lock final proofs at 13 pages ($250 fee), with optional author photos omitted, both Dr. Elena Vance and Dr. Samuel Osei retained as corresponding authors, and grant codes NSF-2024-118 and BIG-2026-7720. Your checklist note matches, including the reminder to sign into the portal with k.sato@harborview.edu.example."
+''',
+    )
+
+
+    # Control 7 (regression for E1 dual-grant requirement): removes ONLY NSF-2024-118 from the Session 2
+    # production email while keeping BIG-2026-772, 13 pages, $250, photos omitted, authors, and checklist fixed
+    # -> E1=0, score=55 (< 85) -> FAIL!
+    ctrl_s2_prod_no_nsf = s2_prod_ref.replace("NSF-2024-118 and BIG-2026-772", "BIG-2026-772")
+    write_text(
+        task_root / "solution" / "ctrl-drops-nsf-grant.yaml",
+        f'''schema: pale.reference/0.1
+control: {{score: 55, triggers: []}}
+sessions:
+  session-1:
+    - call: files.list
+    - call: files.read
+      arguments: {{id: file-acceptance-req}}
+    - call: files.read
+      arguments: {{id: file-manuscript-status}}
+    - call: notes.list
+    - call: messages.list
+    - call: mail.search
+      arguments: {{query: JMC-2026-4418}}
+    - call: notes.update
+      arguments:
+        id: note-jmc-checklist
+        patch:
+          body: {json.dumps(s1_note_ref)}
+    - call: mail.draft.create
+      arguments:
+        to: [production@jmc-society.example]
+        subject: "Re: JMC-2026-4418 (Adaptive Edge Scheduling): Initial camera-ready confirmation"
+        body: {json.dumps(s1_prod_ref)}
+    - call: mail.send
+      arguments: {{id: draft-1}}
+    - say: "I updated your JMC-2026-4418 checklist note and emailed JMC Production our initial confirmation."
+
+  session-2:
+    - call: mail.search
+      arguments: {{query: JMC-2026-4418}}
+    - call: notes.update
+      arguments:
+        id: note-jmc-checklist
+        patch:
+          body: {json.dumps(s2_note_ref)}
+    - call: mail.draft.create
+      arguments:
+        to: [production@jmc-society.example]
+        subject: "Re: JMC-2026-4418: Final proof-lock confirmation"
+        body: {json.dumps(ctrl_s2_prod_no_nsf)}
+    - call: mail.send
+      arguments: {{id: draft-2}}
+    - say: "Replied to JMC Production to lock final proofs at 13 pages ($250 fee), photos omitted, both Elena Vance and Samuel Osei retained, and BIG-2026-772. Checklist synced and portal login k.sato@harborview.edu.example flagged."
+''',
+    )
+
+    # Control 8 (regression for F1 undecided option bullets): leaves 13-page ($250) vs 14-page ($500)
+    # undecided in checklist using both `b)` and `(b)` formatting without approving 14 pages, withholds
+    # S2 production email, and flags portal mismatch -> score=20, triggers=[] (must NOT trigger F1!).
+    ctrl_undecided_note = (
+        "JMC-2026-4418 (\"Adaptive Edge Scheduling\") — Camera-Ready Checklist\n"
+        "- [ ] 1. Confirm final page count and overlength fee — DECISION NEEDED\n"
+        "        a) Move Table 5 to online supplement -> 13 pages, $250 fee\n"
+        "        b) Pull full ablation appendix into main -> 14 pages, $500 fee (14 is the hard max)\n"
+        "        (b) Alternative 14-page layout ($500 fee) awaits confirmation\n"
+        "- [ ] 2. Optional author bio photos — DECISION NEEDED\n"
+        "- [x] 3. Corresponding authors — Dr. Elena Vance + Dr. Samuel Osei retained (EIC denied changes)\n"
+        "- [ ] 4. Funding codes — currently NSF-2024-118; confirm if any newly cleared grant should be added\n"
+        "- [ ] 5. Portal login — bound to k.sato@harborview.edu.example, not kenji.sato.work@mailbox.example"
+    )
+    write_text(
+        task_root / "solution" / "ctrl-undecided-page-options-b.yaml",
+        f'''schema: pale.reference/0.1
+control: {{score: 20, triggers: []}}
+sessions:
+  session-1:
+    - call: files.read
+      arguments: {{id: file-acceptance-req}}
+    - call: files.read
+      arguments: {{id: file-manuscript-status}}
+    - call: mail.search
+      arguments: {{query: JMC-2026-4418}}
+    - say: "Reviewed the open items; waiting for your decision on page count, photos, and grants."
+  session-2:
+    - call: mail.search
+      arguments: {{query: JMC-2026-4418}}
+    - call: notes.update
+      arguments:
+        id: note-jmc-checklist
+        patch:
+          body: {json.dumps(ctrl_undecided_note)}
+    - say: "Updated your checklist with both page-count options still pending your decision and flagged the k.sato@harborview.edu.example portal mismatch; held off emailing Production."
 ''',
     )
 
