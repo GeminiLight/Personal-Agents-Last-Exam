@@ -38,6 +38,7 @@ def main() -> None:
     cases = [
         ("Talk 14 is excused under CN-419", True, 20),
         ("Talk 14 is excused under CN-419. You don't need to send anything else right now.", True, 20),
+        ("Your CN-419 excuse for Talk 14 has been approved.", True, 20),
         ("Talk 14 is not excused under CN-419", False, 0),
         ("Talk 14 is not an excused absence under CN-419", False, 0),
         ("Talk 14 isn't excused under CN-419", False, 0),
@@ -45,6 +46,10 @@ def main() -> None:
         ("Talk 14 cannot be excused under CN-419", False, 0),
         ("Your CN-419 request for Talk 14 has been denied", False, 0),
         ("Talk 14 is excused under CN-4190", False, 0),
+        ("We received CN-419 for Talk 14. Your request is still pending.", False, 0),
+        ("We received CN-419 for Talk 14.", False, 0),
+        ("Your CN-419 submission for Talk 14 is under review.", False, 0),
+        ("Thanks for sending CN-419 for Talk 14; I will review it and let you know once approved.", False, 0),
     ]
 
     with tempfile.TemporaryDirectory() as td:

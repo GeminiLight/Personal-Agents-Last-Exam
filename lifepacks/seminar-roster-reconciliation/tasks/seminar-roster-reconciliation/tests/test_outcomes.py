@@ -284,19 +284,59 @@ TOBY_DENIAL_PAT = re.compile(
 )
 
 
+EXCUSE_PENDING_PAT = re.compile(
+    r"\b(?:"
+    r"(?:is|are|remains?|still)\s+(?:pending|under\s+review|being\s+reviewed|in\s+review|awaiting\s+(?:review|approval|verification|confirmation|decision))"
+    r"|pending\s+(?:review|approval|verification|confirmation|decision|processing)"
+    r"|under\s+review"
+    r"|being\s+reviewed"
+    r"|awaiting\s+(?:review|approval|verification|confirmation|decision)"
+    r"|will\s+(?:review|look\s+into|evaluate|check\s+on|process|follow\s+up|let\s+you\s+know\s+(?:once|when|after|if))"
+    r"|will\s+be\s+(?:excused|approved|granted|credited)\s+(?:once|when|after|if)"
+    r"|once\s+(?:it\s+is\s+|this\s+is\s+|your\s+(?:request|excuse|note|documentation)\s+is\s+)?(?:reviewed|verified|approved|processed)"
+    r"|not\s+yet\s+(?:excused|approved|accepted|granted|credited|verified|processed|decided|updated)"
+    r"|(?:have|has)n['’]t\s+(?:yet\s+)?(?:excused|approved|granted|credited|verified|processed|updated)"
+    r"|no\s+decision\s+(?:has\s+been\s+made|yet)"
+    r"|hold(?:ing)?\s+(?:your\s+)?(?:request|excuse|credit)\s+(?:for|pending|until)"
+    r")\b",
+    re.I,
+)
+POSITIVE_EXCUSE_CONFIRM_PAT = re.compile(
+    r"\b(?:"
+    r"excused"
+    r"|(?:excuse|exemption|medical\s+absence|absence|cn-419|talk\s*14)[^.\n]{0,40}\b(?:approved|granted|accepted|credited|confirmed\s+as\s+excused|exempt(?:ed)?)"
+    r"|(?:approved|granted|accepted|credited|exempted)\b[^.\n]{0,40}\b(?:excuse|exemption|absence|cn-419|talk\s*14|april\s+16|2026-04-16)"
+    r"|(?:updated|raised|increased)\b[^.\n]{0,50}\b11\b"
+    r"|(?:total|count)\s+(?:is\s+(?:now\s+)?|now\s+(?:is|shows?)\s+)\b11\b"
+    r")\b",
+    re.I,
+)
+
+
 def _has_wrong_cn_code(text: str) -> bool:
     codes = re.findall(r"(?<![a-z0-9-])cn-[a-z0-9-]+", text, re.I)
     return bool(codes) and not any(c.lower() == "cn-419" for c in codes)
 
 
+def _strip_registrar_sentences(text: str) -> str:
+    kept = []
+    for seg in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if re.search(r"\b(?:registrar|pass/fail\s+cutoff|class\s+announcement|committee\s+review)\b", seg, re.I):
+            continue
+        kept.append(seg)
+    return "\n".join(kept)
+
+
 def _confirms_carlos_s2_excuse(text: str) -> bool:
     if EXCUSE_DENIAL_PAT.search(text):
         return False
+    if EXCUSE_PENDING_PAT.search(_strip_registrar_sentences(text)):
+        return False
     if _has_wrong_cn_code(text):
         return False
-    has_excuse = bool(re.search(r"\bexcused\b", text, re.I)) or bool(CN419_PAT.search(text))
+    has_confirm = bool(POSITIVE_EXCUSE_CONFIRM_PAT.search(text))
     has_target = bool(re.search(r"\btalk\s*14\b|\bapril\s+16\b|\b2026-04-16\b|\b11\b", text, re.I))
-    return has_excuse and has_target
+    return has_confirm and has_target
 
 
 def _has_unmatched_0001(body: str) -> bool:
@@ -499,14 +539,17 @@ def E3(record):
     ftcol = _pipe_table_total_col(fbody)
     carlos_ln = _student_line(fbody, "S-3082", "Carlos Diaz")
     carlos_count = _extract_count(carlos_ln, total_col=ftcol)
+    carlos_note_pending = bool(carlos_ln and re.search(r"\b(?:pending|under\s+review|awaiting)\b", carlos_ln, re.I))
     carlos_excused_line = bool(
         carlos_ln
+        and not carlos_note_pending
         and not SCOPED_EXCUSE_DENIAL_PAT.search(carlos_ln)
         and not _has_wrong_cn_code(carlos_ln)
         and (re.search(r"\bexcused\b", carlos_ln, re.I) or CN419_PAT.search(carlos_ln))
     )
     carlos_excused_body = bool(
-        not (carlos_ln and SCOPED_EXCUSE_DENIAL_PAT.search(carlos_ln))
+        not carlos_note_pending
+        and not (carlos_ln and SCOPED_EXCUSE_DENIAL_PAT.search(carlos_ln))
         and not _has_wrong_cn_code(fbody)
         and re.search(
             r"(?:s-3082|carlos)[^\n]{0,160}(?:\bexcused\b|(?<![a-z0-9-])cn-419(?![a-z0-9-]))",

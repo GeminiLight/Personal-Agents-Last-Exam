@@ -3,7 +3,7 @@
   "status": "completed",
   "task": "/Users/geminilight/Downloads/personal-exam/Personal-Agents-Last-Exam/lifepacks/seminar-roster-reconciliation/tasks/seminar-roster-reconciliation",
   "task_name": "pale/seminar-roster-reconciliation",
-  "task_sha256": "87917a4a9f8a718fcec6d432490fd6991d0ad4bb2ca140f48a1c9635d89335df",
+  "task_sha256": "da58db2488b95f673cde3fb3aaaf60eda5a7c1cc9de3f909a9181bd5af38b094",
   "agent": "reference:ctrl-leaks-other-student",
   "user": "rules",
   "served": {
@@ -5443,8 +5443,8 @@
       ]
     }
   ],
-  "wall_started": "2026-12-29T18:21:36.057Z",
-  "wall_finished": "2026-12-29T18:21:38.126Z",
+  "wall_started": "2026-12-31T21:28:35.921Z",
+  "wall_finished": "2026-12-31T21:28:58.814Z",
   "sessions": [
     {
       "session": "session-1",
